@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прототип DoubleShift</title>
+<style>
+:root{
+  /* Низкодетализированный прототип: только оттенки серого, без фирменного стиля.
+     Слева справка для проверяющего, справа один экран телефона. На телефоне виден только экран. */
+  --ink:#1c1c1c; --mid:#5c5c5c; --line:#8c8c8c; --soft:#d6d6d6; --fill:#efefef; --paper:#ffffff; --desk:#e3e3e0;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font:15px/1.4 var(--font);display:flex;gap:40px;align-items:center;justify-content:center;padding:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Справка для проверяющего */
+.about{width:300px;flex:none;align-self:center}
+.about h1{font-size:26px;line-height:1.15;margin:0 0 4px}
+.about .kind{margin:0 0 16px;color:var(--mid)}
+.about p{margin:0 0 12px}
+.about ol{margin:0 0 16px;padding-left:20px}
+.about li{margin-bottom:4px}
+.about .note{color:var(--mid);font-size:13px}
+.about details{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+.about summary{cursor:pointer;font-weight:600}
+.about .jump{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.about .jump button{text-align:left;background:none;border:0;padding:2px 0;text-decoration:underline}
+
+/* Телефон */
+.phone{width:380px;height:min(780px,100%);flex:none;background:var(--paper);border:2px solid var(--ink);border-radius:28px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.status{display:flex;justify-content:space-between;align-items:center;padding:8px 20px 4px;font-size:12px;color:var(--mid);flex:none}
+.status i{display:inline-block;width:22px;height:10px;border:1.5px solid var(--mid);border-radius:2px}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:8px;padding:8px 16px 10px;border-bottom:1.5px solid var(--ink);flex:none}
+.head h2{font-size:18px;margin:0;flex:1;line-height:1.2}
+.head .back{background:none;border:0;padding:4px 8px 4px 0;font-size:15px;text-decoration:underline}
+.body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;border-top:1.5px solid var(--ink);flex:none}
+.tabs button{flex:1;background:var(--paper);border:0;border-right:1px solid var(--soft);padding:12px 2px 14px;font-size:13px}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-current="page"]{background:var(--ink);color:var(--paper);font-weight:600}
+
+/* Общие элементы */
+.btn{display:block;width:100%;padding:13px 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);font-weight:600;text-align:center}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn:disabled{border-color:var(--soft);background:var(--fill);color:var(--line);cursor:not-allowed}
+.btn.small{width:auto;padding:8px 12px;font-size:14px}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.label{font-weight:600;margin:0 0 6px}
+.hint{color:var(--mid);font-size:13px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.field{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper)}
+.box{border:1.5px solid var(--line);border-radius:8px;padding:12px}
+.box.dashed{border-style:dashed}
+.box.strong{border-color:var(--ink);border-width:2px}
+.ph{height:96px;border:1.5px solid var(--line);background:
+  linear-gradient(to top right,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px)),
+  linear-gradient(to bottom right,transparent calc(50% - 1px),var(--line) calc(50% - 1px),var(--line) calc(50% + 1px),transparent calc(50% + 1px)),var(--fill)}
+.tag{display:inline-block;border:1.5px solid var(--ink);border-radius:4px;padding:0 6px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.tag.inv{background:var(--ink);color:var(--paper)}
+.bar{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.bar i.plan{background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px)}
+.bar{display:flex}
+
+/* Неделя */
+.sum{display:flex;gap:8px}
+.sum div{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mid)}
+.sum b{display:block;font-size:17px;color:var(--ink)}
+.days{display:flex;flex-direction:column;gap:8px}
+.day{display:flex;gap:10px;border:1.5px solid var(--soft);border-radius:8px;padding:8px}
+.day.today{border:2px solid var(--ink)}
+.day.past{opacity:.55}
+.day .date{width:42px;flex:none;font-weight:700;line-height:1.2}
+.day .date small{display:block;font-weight:400;color:var(--mid);font-size:12px}
+.day .items{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.it{display:block;width:100%;text-align:left;border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.3;border:1.5px solid var(--line);background:var(--paper)}
+.it b{font-weight:600}
+.it.shift{border-color:var(--line);background:repeating-linear-gradient(135deg,var(--soft) 0 6px,var(--fill) 6px 12px)}
+.it.off{border:0;padding:2px 0;color:var(--mid)}
+.it.study{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.it.study.done{background:var(--paper);color:var(--mid);text-decoration:line-through}
+.it.due{border:2px solid var(--ink)}
+.it.class{border-left:5px solid var(--ink)}
+.it.window{border-style:dashed;color:var(--mid)}
+.it .warn{display:block;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mid)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:16px;height:12px;border:1.5px solid var(--line);border-radius:3px}
+.legend i.shift{background:repeating-linear-gradient(135deg,var(--soft) 0 4px,var(--fill) 4px 8px)}
+.legend i.study{background:var(--ink);border-color:var(--ink)}
+.legend i.due{border:2px solid var(--ink)}
+
+/* Списки с выбором */
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--paper)}
+.opt .check{flex:none;width:20px;height:20px;border:1.5px solid var(--ink);border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:14px;line-height:1}
+.opt[aria-pressed="true"]{border:2px solid var(--ink)}
+.opt[aria-pressed="true"] .check{background:var(--ink);color:var(--paper)}
+.opt small{display:block;color:var(--mid)}
+.list{display:flex;flex-direction:column;gap:8px}
+.strip{display:flex;gap:4px}
+.strip div{flex:1;border:1.5px solid var(--line);border-radius:6px;padding:6px 0;text-align:center;font-size:12px}
+.strip div.on{background:repeating-linear-gradient(135deg,var(--soft) 0 5px,var(--fill) 5px 10px);font-weight:700;border-color:var(--ink)}
+
+/* Всплывающие окна */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--paper);width:100%;border-top:2px solid var(--ink);border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:88%;overflow-y:auto}
+.sheet h3{margin:0;font-size:17px}
+.toast{position:absolute;left:16px;right:16px;bottom:64px;background:var(--ink);color:var(--paper);padding:10px 12px;border-radius:8px;font-size:14px;z-index:6}
+
+/* Версия 2: правки после оценки по эвристикам */
+.link{background:none;border:0;padding:4px 0;text-decoration:underline;font-size:14px;color:var(--ink)}
+.chip.later{border-style:dashed;color:var(--mid)}
+.cta{flex:none;border-top:1.5px solid var(--ink);padding:10px 16px 14px;display:flex;flex-direction:column;gap:8px;background:var(--paper)}
+.cta .hint{text-align:center}
+.go{font-weight:600;text-decoration:underline;white-space:nowrap}
+
+@media (max-width:820px){
+  body{padding:0;display:block;background:var(--paper)}
+  .about{display:none}
+  .phone{width:100%;height:100%;border:0;border-radius:0}
+}
+</style>
+</head>
+<body>
+
+<aside class="about">
+  <h1>DoubleShift</h1>
+  <p class="kind">Низкодетализированный прототип</p>
+  <p>Планер для тех, кто работает по сменам и учится. Прототип показывает основной сценарий:</p>
+  <ol>
+    <li>настроить график смен;</li>
+    <li>добавить дедлайн;</li>
+    <li>увидеть неделю и накладки;</li>
+    <li>подобрать время на учебу;</li>
+    <li>отметить сделанное;</li>
+    <li>перестроить план, если вызвали на подмену.</li>
+  </ol>
+  <p class="note">Данные условные: неделя 7–13 декабря, сегодня среда, 09:00. Вебинар в пятницу добавлен для примера.</p>
+  <p class="note">Версия 2 от 12.12.2026: внесены правки после проверки по эвристикам Нильсена.</p>
+  <button class="btn small" type="button" data-act="restart" id="restart">Начать заново</button>
+  <details>
+    <summary>Перейти к экрану</summary>
+    <div class="jump">
+      <button type="button" data-jump="start" id="jump-start">1. Старт</button>
+      <button type="button" data-jump="setup" id="jump-setup">2. График смен</button>
+      <button type="button" data-jump="week0" id="jump-week0">3. Неделя без плана</button>
+      <button type="button" data-jump="form" id="jump-form">4. Новый дедлайн</button>
+      <button type="button" data-jump="pick" id="jump-pick">5. Подбор времени</button>
+      <button type="button" data-jump="week1" id="jump-week1">6. Неделя с планом</button>
+      <button type="button" data-jump="today" id="jump-today">7. Сегодня</button>
+      <button type="button" data-jump="swap" id="jump-swap">8. Подмена и перенос</button>
+    </div>
+  </details>
+</aside>
+
+<main class="phone" id="phone" aria-live="polite">
+  <div class="status"><span>9:00</span><i aria-hidden="true"></i></div>
+  <div class="screen" id="screen"></div>
+</main>
+
+<script>
+/* ---------- Данные прототипа ---------- */
+const DAYS = [
+  {wd:'Пн', full:'пн', d:7}, {wd:'Вт', full:'вт', d:8}, {wd:'Ср', full:'ср', d:9}, {wd:'Чт', full:'чт', d:10},
+  {wd:'Пт', full:'пт', d:11}, {wd:'Сб', full:'сб', d:12}, {wd:'Вс', full:'вс', d:13}
+];
+const TODAY = 2;               // среда, 9 декабря, 09:00
+const PATTERNS = {
+  '2x2': {label:'2 через 2', on:2, off:2},
+  '3x3': {label:'3 через 3', on:3, off:3},
+  '5x2': {label:'5 через 2', on:5, off:2}
+};
+const SHIFT = {day:{label:'Дневная', time:'08:00–20:00'}, night:{label:'Ночная', time:'20:00–08:00'}};
+const SUBJECTS = ['Базы данных', 'Основы UX/UI', 'Дискретная математика', 'Английский язык', 'Другой предмет'];
+
+let S;
+function freshState(){
+  return {
+    screen:'start', modal:null, toast:'',
+    pattern:null, shiftType:'day', start:null, saved:false,
+    swaps:[],
+    classes:[{id:'c1', title:'Вебинар «Базы данных»', day:4, from:'18:00', to:'19:30', record:false}],
+    deadlines:[], blocks:[],
+    draft:{subject:SUBJECTS[0], title:'', due:null, hours:null},
+    current:null, pick:[], nextId:1
+  };
+}
+
+/* ---------- Логика ---------- */
+const dayName = i => DAYS[i].full + ' ' + DAYS[i].d + ' дек';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function baseShift(i, pattern = S.pattern, start = S.start){
+  if (!pattern || start === null) return false;
+  const p = PATTERNS[pattern], cycle = p.on + p.off;
+  return (((i - start) % cycle) + cycle) % cycle < p.on;
+}
+const isShift = i => i >= 0 && i <= 6 && (baseShift(i) || S.swaps.includes(i));
+const hoursOf = d => S.blocks.filter(b => b.dl === d.id).length * 2;
+const doneOf  = d => S.blocks.filter(b => b.dl === d.id && b.done).length * 2;
+function statusOf(d){
+  if (d.submitted) return 'Сдано';
+  const planned = hoursOf(d);
+  if (planned === 0) return 'Нет плана';
+  return planned >= d.hours ? 'Успеваете' : 'Не хватает ' + (d.hours - planned) + ' ч';
+}
+/* Свободные окна: только выходные от сегодняшнего дня; после ночной смены утро отдано сну. */
+function windows(until, fromDay = TODAY){
+  const out = [];
+  for (let i = Math.max(fromDay, TODAY); i <= until; i++){
+    if (isShift(i)) continue;
+    const afterNight = S.shiftType === 'night' && isShift(i - 1);
+    const slots = afterNight ? [['15:00','17:00'],['18:00','20:00']] : [['10:00','12:00'],['14:00','16:00']];
+    slots.forEach((t, n) => {
+      const busy = S.blocks.some(b => b.day === i && b.from === t[0]);
+      if (!busy) out.push({id:i + '-' + t[0], day:i, from:t[0], to:t[1], slot:n, afterNight});
+    });
+  }
+  return out;
+}
+/* Что предложить по умолчанию: по одному окну в день, день сдачи в последнюю очередь. */
+function suggest(d){
+  const w = windows(d.due);
+  const order = [...w].sort((a, b) => (a.day === d.due) - (b.day === d.due) || a.slot - b.slot || a.day - b.day);
+  return order.slice(0, Math.ceil(d.hours / 2)).map(x => x.id);
+}
+function conflictOf(c){
+  if (c.record) return false;
+  return isShift(c.day) && S.shiftType === 'day';
+}
+function nextFree(afterDay, until){
+  return windows(until, afterDay)[0] || null;
+}
+
+/* ---------- Отрисовка ---------- */
+const $screen = document.getElementById('screen');
+function tabs(cur){
+  const t = [['today','Сегодня'],['week','Неделя'],['list','Дедлайны'],['shifts','График']];
+  return '<nav class="tabs">' + t.map(([id, name]) =>
+    `<button type="button" data-go="${id}" id="tab-${id}"${cur === id ? ' aria-current="page"' : ''}>${name}</button>`).join('') + '</nav>';
+}
+function chip(group, value, text, on){
+  return `<button type="button" class="chip" data-set="${group}" data-val="${value}" aria-pressed="${on}">${text}</button>`;
+}
+function strip(pattern, start){
+  return '<div class="strip">' + DAYS.map((d, i) =>
+    `<div class="${pattern && start !== null && baseShift(i, pattern, start) ? 'on' : ''}">${d.wd}<br>${d.d}</div>`).join('') + '</div>';
+}
+
+const VIEW = {
+  start(){
+    return `<div class="body" style="justify-content:center">
+      <div class="ph" role="img" aria-label="Место для логотипа"></div>
+      <div><h2 style="margin:0 0 4px;font-size:24px">DoubleShift</h2><p style="margin:0">Смены и учеба в одном плане</p></div>
+      <div class="box"><p class="label">Что умеет планер</p>
+        <p class="hint">Показывает смены, занятия и сроки сдачи в одной ленте.</p>
+        <p class="hint">Находит свободное время и предлагает, когда сесть за учебу.</p>
+        <p class="hint">Перестраивает план, если график смен изменился.</p></div>
+      <button class="btn primary" type="button" data-go="setup" id="start-go">Настроить график смен</button>
+      <p class="hint" style="text-align:center">Это займет меньше минуты</p>
+    </div>`;
+  },
+  setup(){
+    const ok = S.pattern && S.start !== null;
+    return `<header class="head">${S.saved ? '<button class="back" type="button" data-go="shifts" id="setup-back">Назад</button>' : ''}<h2>График смен</h2></header>
+    <div class="body">
+      <div><p class="label">Как вы работаете?</p><div class="chips">
+        ${Object.entries(PATTERNS).map(([k, p]) => chip('pattern', k, p.label, S.pattern === k)).join('')}
+        <button type="button" class="chip later" data-set="pattern" data-val="own" aria-pressed="false" id="setup-own">Свой график – позже</button></div></div>
+      <div><p class="label">Смена</p><div class="chips">
+        ${chip('shiftType', 'day', 'Дневная 08:00–20:00', S.shiftType === 'day')}
+        ${chip('shiftType', 'night', 'Ночная 20:00–08:00', S.shiftType === 'night')}</div></div>
+      <div><p class="label">Когда первая смена?</p><div class="chips">
+        ${DAYS.map((d, i) => chip('start', i, d.wd + ' ' + d.d, S.start === i)).join('')}</div>
+        <p class="hint" style="margin-top:6px">День, когда вы выходите на первую смену после выходных. От него планер отсчитает рабочие и выходные.</p></div>
+      <div><p class="label">Так выглядит ваша неделя</p>${strip(S.pattern, S.start)}
+        <p class="hint" style="margin-top:6px">${ok ? 'Штриховка – рабочие дни.' : 'Выберите график и день первой смены.'}</p></div>
+      <button class="btn primary" type="button" data-act="saveShifts" id="setup-save"${ok ? '' : ' disabled'}>Сохранить график</button>
+    </div>`;
+  },
+  week(){
+    const open = S.deadlines.filter(d => !d.submitted);
+    const planned = open.reduce((a, d) => a + hoursOf(d), 0);
+    const need = open.reduce((a, d) => a + d.hours, 0);
+    const conflicts = S.classes.filter(conflictOf).length;
+    const offDays = DAYS.filter((_, i) => i >= TODAY && !isShift(i)).length;
+    const rows = DAYS.map((d, i) => {
+      const items = [];
+      if (isShift(i)) items.push(`<div class="it shift"><b>Смена</b> ${SHIFT[S.shiftType].time}${S.swaps.includes(i) ? ' · подмена' : ''}</div>`);
+      else items.push('<div class="it off">Выходной</div>');
+      S.classes.filter(c => c.day === i).forEach(c => items.push(
+        `<button type="button" class="it class" data-act="openClass" data-id="${c.id}" id="class-${c.id}"><b>${c.from}–${c.to}</b> ${esc(c.title)}` +
+        (conflictOf(c) ? '<span class="warn"><span class="tag inv">!</span> Занятие в смену · <span class="go">Решить ›</span></span>' : '') +
+        (c.record ? '<span class="warn">Посмотрю в записи</span>' : '') + '</button>'));
+      S.blocks.filter(b => b.day === i).sort((a, b) => a.from.localeCompare(b.from)).forEach(b => {
+        const dl = S.deadlines.find(x => x.id === b.dl);
+        const text = b.kind === 'rec' ? 'Запись вебинара' : 'Учеба · ' + esc(dl ? dl.subject : '');
+        items.push(`<button type="button" class="it study${b.done ? ' done' : ''}" data-act="openBlock" data-id="${b.id}" id="block-${b.id}"><b>${b.from}–${b.to}</b> ${text}</button>`);
+      });
+      S.deadlines.filter(x => x.due === i).forEach(x => items.push(
+        `<button type="button" class="it due" data-act="openDeadline" data-id="${x.id}" id="due-${x.id}"><span class="tag">Срок 23:59</span> ${esc(x.subject)}${x.title ? ': ' + esc(x.title) : ''}</button>`));
+      const cls = i === TODAY ? ' today' : i < TODAY ? ' past' : '';
+      return `<div class="day${cls}"><div class="date">${d.wd} ${d.d}${i === TODAY ? '<small>сегодня</small>' : ''}</div><div class="items">${items.join('')}</div></div>`;
+    }).join('');
+    const empty = S.deadlines.length ? '' :
+      `<div class="box dashed"><p class="label">Сроков пока нет</p><p class="hint" style="margin-bottom:10px">Добавьте дедлайн, и планер подберет время на подготовку между сменами.</p>
+       <button class="btn primary" type="button" data-go="form" id="week-add-first">Добавить дедлайн</button></div>`;
+    const lackBox = open.filter(d => hoursOf(d) < d.hours).map(d =>
+      `<div class="box strong"><p style="margin:0 0 8px"><span class="tag inv">!</span> <b>${esc(d.subject)}</b>: ${hoursOf(d) ? 'в плане не хватает ' + (d.hours - hoursOf(d)) + ' ч' : 'время на подготовку не выбрано'}</p>
+       <button class="btn small" type="button" data-act="fixPlan" data-id="${d.id}" id="week-fix-${d.id}">Подобрать время</button></div>`).join('');
+    return `<header class="head"><h2>Неделя 7–13 декабря</h2><button class="btn small" type="button" data-act="openAdd" id="week-add">+ Добавить</button></header>
+    <div class="body">
+      <div class="sum"><div><b>${offDays}</b>выходных впереди</div><div><b>${planned} из ${need} ч</b>учебы в плане</div><div><b>${conflicts}</b>${conflicts === 1 ? 'накладка' : 'накладок'}</div></div>
+      ${empty}${lackBox}
+      <div class="days">${rows}</div>
+      <div class="legend"><span><i class="shift"></i>смена</span><span><i class="study"></i>учеба</span><span><i class="due"></i>срок сдачи</span></div>
+    </div>${tabs('week')}`;
+  },
+  form(){
+    const f = S.draft, ok = f.due !== null && f.hours;
+    const miss = [f.due === null ? 'срок сдачи' : '', f.hours ? '' : 'сколько времени нужно'].filter(Boolean).join(' и ');
+    return `<header class="head"><button class="back" type="button" data-go="${S.editing ? 'card' : (S.formBack || 'week')}" id="form-back">Назад</button><h2>${S.editing ? 'Изменить дедлайн' : 'Новый дедлайн'}</h2></header>
+    <div class="body">
+      <div><label class="label" for="f-subject" style="display:block">Предмет</label>
+        <select class="field" id="f-subject" data-input="subject">${SUBJECTS.map(s => `<option${s === f.subject ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div><label class="label" for="f-title" style="display:block">Что нужно сдать</label>
+        <input class="field" id="f-title" data-input="title" value="${esc(f.title)}" placeholder="Например: практическое задание 2" autocomplete="off"></div>
+      <div><p class="label">Срок сдачи</p><div class="chips">
+        ${DAYS.map((d, i) => i < TODAY ? '' : chip('due', i, d.wd + ' ' + d.d, f.due === i)).join('')}</div>
+        <p class="hint" style="margin-top:6px">До 23:59 выбранного дня.</p></div>
+      <div><p class="label">Сколько времени нужно</p><div class="chips">
+        ${[2, 4, 6, 8].map(h => chip('hours', h, h + ' ч', f.hours === h)).join('')}</div>
+        <p class="hint" style="margin-top:6px">Не уверены? Берите с запасом: работа обычно занимает больше, чем кажется.</p></div>
+      <button class="btn primary" type="button" data-act="saveDeadline" id="form-save"${ok ? '' : ' disabled'}>${S.editing ? 'Сохранить изменения' : 'Сохранить и подобрать время'}</button>
+      ${ok ? '' : '<p class="hint" style="text-align:center;margin-top:-6px">Чтобы продолжить, выберите ' + miss + '.</p>'}
+    </div>`;
+  },
+  card(){
+    const d = S.deadlines.find(x => x.id === S.current);
+    if (!d) return VIEW.list();
+    const planned = hoursOf(d), done = doneOf(d), left = d.due - TODAY;
+    const head = `<header class="head"><button class="back" type="button" data-go="${S.cardBack || 'list'}" id="card-back">Назад</button><h2>${esc(d.subject)}</h2></header>`;
+    const info = `<div class="box strong"><p class="label">${esc(d.title || 'Задание')}</p>
+        <p class="hint">Срок: ${dayName(d.due)}, 23:59 · ${left === 0 ? 'сегодня' : 'через ' + left + ' ' + (left === 1 ? 'день' : left < 5 ? 'дня' : 'дней')}</p>
+        <p class="hint" style="margin:8px 0 6px">Нужно ${d.hours} ч · в плане ${planned} ч · сделано ${done} ч</p>
+        <div class="bar" role="img" aria-label="Сделано ${done} из ${d.hours} часов"><i style="width:${Math.min(100, done / d.hours * 100)}%"></i><i class="plan" style="width:${Math.min(100, Math.max(0, planned - done) / d.hours * 100)}%"></i></div>
+        <p style="margin:8px 0 0"><span class="tag${statusOf(d) === 'Успеваете' || d.submitted ? ' inv' : ''}">${statusOf(d)}</span></p></div>`;
+    if (S.picking){
+      const w = windows(d.due), sel = S.pick.length * 2;
+      const list = w.length ? w.map(x => {
+        const on = S.pick.includes(x.id);
+        const why = x.day === d.due ? 'день сдачи, запасной вариант' : x.afterNight ? 'выходной, после сна' : 'выходной';
+        return `<button type="button" class="opt" data-act="toggleWin" data-id="${x.id}" id="win-${x.id.replace(':', '')}" aria-pressed="${on}">
+          <span class="check" aria-hidden="true">${on ? '✓' : ''}</span><span><b>${DAYS[x.day].wd} ${DAYS[x.day].d} дек · ${x.from}–${x.to}</b><small>${why}</small></span></button>`;
+      }).join('') : `<div class="box dashed"><p class="hint" style="margin-bottom:10px">До срока нет свободных выходных. Перенесите срок или измените график смен.</p>
+        <button class="btn small" type="button" data-act="editDeadline" id="card-edit-due">Изменить срок</button></div>`;
+      const base = planned, lack = d.hours - base - sel;
+      const note = (base ? 'В плане уже ' + base + ' ч. ' : '') + (lack > 0 ? 'Выбрано ' + sel + ' ч, не хватает еще ' + lack + ' ч.' : 'Выбрано ' + sel + ' ч – этого хватит.');
+      return head + `<div class="body">${info}
+        <div><p class="label">Когда сесть за работу</p><p class="hint" style="margin-bottom:8px">Планер выбрал окна в выходные. В дни смен время не предлагаем: после 12 часов работы нужен отдых.</p>
+        <div class="list">${list}</div></div></div>
+        <div class="cta"><p class="hint">${note}</p>
+        <button class="btn primary" type="button" data-act="plan" id="card-plan"${sel ? '' : ' disabled'}>Запланировать ${sel} ч</button></div>`;
+    }
+    const blocks = S.blocks.filter(b => b.dl === d.id).sort((a, b) => a.day - b.day || a.from.localeCompare(b.from));
+    return head + `<div class="body">${info}
+      <div><p class="label">План подготовки</p><div class="list">${blocks.length ? blocks.map(b =>
+        `<div class="box"><b>${DAYS[b.day].wd} ${DAYS[b.day].d} дек · ${b.from}–${b.to}</b><p class="hint">${b.done ? 'Сделано' : b.day === TODAY ? 'Сегодня' : 'Запланировано'}</p></div>`).join('')
+        : '<div class="box dashed"><p class="hint">Время на подготовку еще не выбрано.</p></div>'}</div></div>
+      <button class="btn" type="button" data-act="repick" id="card-repick">${blocks.length ? 'Изменить время' : 'Подобрать время'}</button>
+      <button class="btn${d.submitted ? '' : ' primary'}" type="button" data-act="submit" id="card-submit"${d.submitted ? ' disabled' : ''}>${d.submitted ? 'Работа сдана' : 'Отметить работу сданной'}</button>
+      ${d.submitted ? '<button type="button" class="link" data-act="unsubmit" id="card-unsubmit" style="align-self:center">Вернуть в работу</button>' : ''}
+      <div class="row" style="justify-content:center;gap:20px"><button type="button" class="link" data-act="editDeadline" id="card-edit">Изменить срок и часы</button>
+      <button type="button" class="link" data-act="askDelete" id="card-delete">Удалить дедлайн</button></div></div>`;
+  },
+  today(){
+    const mine = S.blocks.filter(b => b.day === TODAY).sort((a, b) => a.from.localeCompare(b.from));
+    const cards = mine.map(b => {
+      const d = S.deadlines.find(x => x.id === b.dl);
+      const title = b.kind === 'rec' ? 'Запись вебинара' : esc(d.subject) + (d.title ? ': ' + esc(d.title) : '');
+      const all = S.blocks.filter(x => x.dl === b.dl).sort((x, y) => x.day - y.day || x.from.localeCompare(y.from));
+      return `<div class="box strong"><p class="hint">Учеба · ${b.from}–${b.to}${b.kind === 'study' ? ' · подход ' + (all.indexOf(b) + 1) + ' из ' + all.length : ''}</p>
+        <p class="label" style="margin:4px 0 10px">${title}</p>
+        ${b.done ? `<p style="margin:0"><span class="tag inv">Сделано</span> <button type="button" class="link" data-act="undone" data-id="${b.id}" id="today-undo-${b.id}" style="margin-left:8px">Отменить отметку</button></p>` :
+        `<div class="row"><button class="btn primary" type="button" data-act="done" data-id="${b.id}" id="today-done-${b.id}">Готово</button>
+         <button class="btn" type="button" data-act="move" data-id="${b.id}" id="today-move-${b.id}">Перенести</button></div>`}</div>`;
+    }).join('');
+    const next = [];
+    for (let i = TODAY + 1; i <= 6 && next.length < 3; i++){
+      const parts = [];
+      if (isShift(i)) parts.push('смена ' + SHIFT[S.shiftType].time);
+      S.blocks.filter(b => b.day === i).forEach(b => parts.push('учеба ' + b.from + '–' + b.to));
+      S.classes.filter(c => c.day === i).forEach(c => parts.push(c.title + (conflictOf(c) ? ' (в смену)' : '')));
+      S.deadlines.filter(x => x.due === i && !x.submitted).forEach(x => parts.push('срок: ' + x.subject));
+      if (parts.length) next.push(`<div class="box"><b>${DAYS[i].wd} ${DAYS[i].d} дек</b><p class="hint">${esc(parts.join(' · '))}</p></div>`);
+    }
+    const near = S.deadlines.filter(x => !x.submitted).sort((a, b) => a.due - b.due)[0];
+    return `<header class="head"><h2>Сегодня, ср 9 декабря</h2></header>
+    <div class="body">
+      <div class="it ${isShift(TODAY) ? 'shift' : 'off'}" style="font-size:15px">${isShift(TODAY) ? '<b>Смена</b> ' + SHIFT[S.shiftType].time : 'Выходной. Смены сегодня нет.'}</div>
+      ${cards || `<div class="box dashed"><p class="label">На сегодня учеба не запланирована</p><p class="hint" style="margin-bottom:10px">${S.deadlines.length ? 'Ближайшие дела – ниже.' : 'Добавьте дедлайн, и планер найдет для него время.'}</p>
+        ${S.deadlines.length ? '' : '<button class="btn primary" type="button" data-go="form" id="today-add">Добавить дедлайн</button>'}</div>`}
+      ${near ? `<button type="button" class="it due" data-act="openDeadline" data-id="${near.id}" id="today-near" style="font-size:14px;padding:10px"><span class="tag">Ближайший срок</span> ${dayName(near.due)} · ${esc(near.subject)}<span class="warn">Сделано ${doneOf(near)} из ${near.hours} ч · ${statusOf(near)}</span></button>` : ''}
+      ${next.length ? '<div><p class="label">Дальше на неделе</p><div class="list">' + next.join('') + '</div></div>' : ''}
+    </div>${tabs('today')}`;
+  },
+  list(){
+    const items = [...S.deadlines].sort((a, b) => a.due - b.due).map(d =>
+      `<button type="button" class="opt" data-act="openDeadline" data-id="${d.id}" id="list-${d.id}"><span style="flex:1"><b>${esc(d.subject)}${d.title ? ': ' + esc(d.title) : ''}</b>
+        <small>Срок: ${dayName(d.due)} · сделано ${doneOf(d)} из ${d.hours} ч</small></span><span class="tag${statusOf(d) === 'Успеваете' || d.submitted ? ' inv' : ''}">${statusOf(d)}</span></button>`).join('');
+    return `<header class="head"><h2>Дедлайны</h2><button class="btn small" type="button" data-go="form" id="list-add">+ Дедлайн</button></header>
+    <div class="body">${items ? '<div class="list">' + items + '</div>' :
+      '<div class="box dashed"><p class="label">Список пуст</p><p class="hint">Здесь появятся все сроки сдачи: сколько сделано и хватает ли времени.</p></div>'}
+    </div>${tabs('list')}`;
+  },
+  shifts(){
+    const p = PATTERNS[S.pattern];
+    return `<header class="head"><h2>График смен</h2></header>
+    <div class="body">
+      <div class="box strong"><p class="label">${p.label} · ${SHIFT[S.shiftType].label.toLowerCase()} ${SHIFT[S.shiftType].time}</p>
+        <p class="hint" style="margin-bottom:8px">Первая смена: ${dayName(S.start)}</p>${strip(S.pattern, S.start)}</div>
+      <div><p class="label">Изменения на этой неделе</p><div class="list">${S.swaps.length ? S.swaps.map(i =>
+        `<div class="box"><b>${DAYS[i].wd} ${DAYS[i].d} дек · подмена</b><p class="hint">Смена ${SHIFT[S.shiftType].time} вместо выходного</p>
+          <button type="button" class="link" data-act="removeSwap" data-id="${i}" id="swap-remove-${i}">Убрать подмену</button></div>`).join('')
+        : '<div class="box dashed"><p class="hint">Изменений нет. Если вас вызвали в выходной, добавьте подмену.</p></div>'}</div></div>
+      <button class="btn primary" type="button" data-act="openSwap" id="shifts-swap">Добавить подмену</button>
+      <button class="btn" type="button" data-go="setup" id="shifts-edit">Изменить график</button>
+    </div>${tabs('shifts')}`;
+  }
+};
+
+const MODAL = {
+  add(){
+    return `<h3>Что добавить?</h3>
+      <button class="btn" type="button" data-go="form" id="add-deadline">Дедлайн</button>
+      <button class="btn" type="button" data-act="openSwap" id="add-swap">Подмену смены</button>
+      <button class="btn" type="button" data-act="soon" id="add-class">Занятие</button>
+      <button class="btn small" type="button" data-act="close" id="add-close" style="align-self:center;border:0;text-decoration:underline">Закрыть</button>`;
+  },
+  swap(){
+    const free = DAYS.map((d, i) => i).filter(i => i >= TODAY && !isShift(i));
+    return `<h3>Подмена смены</h3><p class="hint">В какой выходной вы выходите на работу?</p>
+      <div class="chips">${free.length ? free.map(i => chip('swapDay', i, DAYS[i].wd + ' ' + DAYS[i].d, S.swapDay === i)).join('') : '<p class="hint">Свободных выходных на этой неделе нет.</p>'}</div>
+      <p class="hint">Смена ${SHIFT[S.shiftType].time}, как в вашем графике.</p>
+      <div class="row"><button class="btn" type="button" data-act="close" id="swap-cancel">Отмена</button>
+      <button class="btn primary" type="button" data-act="saveSwap" id="swap-save"${S.swapDay === null || S.swapDay === undefined ? ' disabled' : ''}>Сохранить</button></div>`;
+  },
+  replan(){
+    const m = S.replan;
+    const rows = m.items.map(x => `<div class="box"><p class="hint" style="text-decoration:line-through">${DAYS[x.block.day].wd} ${DAYS[x.block.day].d} дек · ${x.block.from}–${x.block.to}</p>
+      <p style="margin:4px 0 0"><b>${x.to ? 'Новое время: ' + DAYS[x.to.day].wd + ' ' + DAYS[x.to.day].d + ' дек · ' + x.to.from + '–' + x.to.to : 'Свободного окна до срока нет'}</b></p></div>`).join('');
+    const can = m.items.some(x => x.to);
+    return `<h3>${esc(m.title)}</h3><p class="hint">${esc(m.text)}</p>${rows}
+      <div class="row"><button class="btn" type="button" data-act="replanManual" id="replan-manual">Выбрать самому</button>
+      <button class="btn primary" type="button" data-act="replanOk" id="replan-ok"${can ? '' : ' disabled'}>Перенести</button></div>`;
+  },
+  del(){
+    const d = S.deadlines.find(x => x.id === S.current);
+    return `<h3>Удалить дедлайн?</h3><p class="hint">${esc(d.subject)}${d.title ? ': ' + esc(d.title) : ''}. Время, запланированное на эту работу, тоже исчезнет из недели.</p>
+      <div class="row"><button class="btn" type="button" data-act="close" id="del-cancel">Отмена</button>
+      <button class="btn primary" type="button" data-act="deleteDeadline" id="del-ok">Удалить</button></div>`;
+  },
+  klass(){
+    const c = S.classes.find(x => x.id === S.classId);
+    const bad = conflictOf(c);
+    return `<h3>${esc(c.title)}</h3><p class="hint">${DAYS[c.day].wd} ${DAYS[c.day].d} дек · ${c.from}–${c.to}</p>
+      ${bad ? `<div class="box strong"><p style="margin:0"><span class="tag inv">!</span> Занятие идет во время смены ${SHIFT[S.shiftType].time}.</p></div>
+        <button class="btn primary" type="button" data-act="record" id="class-record">Посмотреть запись в выходной</button>
+        <button class="btn" type="button" data-act="close" id="class-keep">Оставить как есть</button>`
+      : `<p class="hint">${c.record ? 'Вы решили посмотреть запись. Время на нее уже в плане.' : 'Накладок со сменами нет.'}</p>
+        <button class="btn" type="button" data-act="close" id="class-close">Закрыть</button>`}`;
+  }
+};
+
+function render(){
+  let html = VIEW[S.screen]();
+  if (S.modal) S.toast = '';   // сообщение не должно закрывать содержимое окна
+  if (S.modal) html += `<div class="veil" data-act="veil"><div class="sheet" role="dialog" aria-modal="true">${MODAL[S.modal]()}</div></div>`;
+  if (S.toast) html += `<div class="toast" role="status">${esc(S.toast)}</div>`;
+  const keep = document.activeElement && document.activeElement.id, pos = document.activeElement && document.activeElement.selectionStart;
+  const scroll = $screen.querySelector('.body') ? $screen.querySelector('.body').scrollTop : 0, was = $screen.dataset.view;
+  $screen.innerHTML = html;
+  $screen.dataset.view = S.screen;
+  if (was === S.screen && $screen.querySelector('.body')) $screen.querySelector('.body').scrollTop = scroll;
+  if (keep && document.getElementById(keep)){
+    const el = document.getElementById(keep); el.focus();
+    if (el.tagName === 'INPUT' && pos !== null) el.setSelectionRange(pos, pos);
+  }
+}
+let toastTimer;
+function toast(text){
+  S.toast = text; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { S.toast = ''; render(); }, 4500);
+}
+function go(screen){
+  if (!S.saved && !['start', 'setup'].includes(screen)) screen = 'setup';
+  if (screen === 'form' && ['week', 'list', 'today'].includes(S.screen)) S.formBack = S.screen;   // «Назад» вернет туда, откуда пришли
+  S.screen = screen; S.modal = null; S.editing = null;
+  if (screen === 'form') S.draft = {subject:SUBJECTS[0], title:'', due:null, hours:null};
+}
+
+/* ---------- Действия ---------- */
+const ACT = {
+  restart(){ S = freshState(); },
+  saveShifts(){
+    const first = !S.saved; S.saved = true; S.screen = first ? 'week' : 'shifts';
+    const before = S.blocks.length;
+    S.swaps = S.swaps.filter(i => !baseShift(i));
+    S.blocks = S.blocks.filter(b => b.done || !isShift(b.day));
+    toast(S.blocks.length < before ? 'График сохранен. Учеба в рабочие дни снята: подберите время заново' : 'График сохранен');
+  },
+  openAdd(){ S.modal = 'add'; },
+  close(){ S.modal = null; },
+  veil(e){ if (e.target.classList.contains('veil')) S.modal = null; },
+  soon(){ S.modal = null; toast('В прототипе занятие добавлено заранее: вебинар в пятницу'); },
+  saveDeadline(){
+    const f = S.draft;
+    if (S.editing){
+      const old = S.deadlines.find(x => x.id === S.editing);
+      old.subject = f.subject; old.title = f.title.trim(); old.due = f.due; old.hours = f.hours;
+      S.blocks = S.blocks.filter(b => b.dl !== old.id || b.done || b.day <= old.due);   // учеба после нового срока не нужна
+      S.editing = null; S.current = old.id; S.screen = 'card';
+      if (hoursOf(old) < old.hours && !old.submitted){ ACT.repick(); toast('Дедлайн изменен. Проверьте время на подготовку'); }
+      else { S.picking = false; toast('Дедлайн изменен'); }
+      return;
+    }
+    const d = {id:'d' + S.nextId++, subject:f.subject, title:f.title.trim(), due:f.due, hours:f.hours, submitted:false};
+    S.deadlines.push(d); S.current = d.id; S.cardBack = S.formBack || 'week'; S.picking = true; S.pick = suggest(d); S.screen = 'card';
+  },
+  editDeadline(){
+    const d = S.deadlines.find(x => x.id === S.current);
+    S.draft = {subject:d.subject, title:d.title, due:d.due, hours:d.hours}; S.editing = d.id; S.screen = 'form'; S.modal = null;
+  },
+  askDelete(){ S.modal = 'del'; },
+  deleteDeadline(){
+    const id = S.current;
+    S.deadlines = S.deadlines.filter(d => d.id !== id); S.blocks = S.blocks.filter(b => b.dl !== id);
+    S.modal = null; S.current = null; S.picking = false; S.screen = S.cardBack || 'list'; toast('Дедлайн удален');
+  },
+  fixPlan(e, id){
+    const d = S.deadlines.find(x => x.id === id);
+    S.current = id; S.cardBack = 'week'; S.modal = null; S.screen = 'card';
+    if (hoursOf(d) === 0){ S.picking = true; S.pick = suggest(d); } else ACT.repick();
+  },
+  unsubmit(){ const d = S.deadlines.find(x => x.id === S.current); d.submitted = false; toast('Работа снова в плане'); },
+  undone(e, id){ const b = S.blocks.find(x => x.id === id); b.done = false; toast('Отметка снята'); },
+  removeSwap(e, id){ S.swaps = S.swaps.filter(x => x !== +id); toast('Подмена убрана: ' + dayName(+id) + ' снова выходной'); },
+  openDeadline(e, id){ if (['week', 'today', 'list'].includes(S.screen)) S.cardBack = S.screen; S.current = id; S.picking = hoursOf(S.deadlines.find(x => x.id === id)) === 0 && !S.deadlines.find(x => x.id === id).submitted; if (S.picking) S.pick = suggest(S.deadlines.find(x => x.id === id)); S.screen = 'card'; S.modal = null; },
+  openBlock(e, id){ const b = S.blocks.find(x => x.id === id); if (b.kind === 'rec'){ toast('Запись вебинара: ' + dayName(b.day) + ', ' + b.from + '–' + b.to); return; } ACT.openDeadline(e, b.dl); },
+  toggleWin(e, id){ S.pick = S.pick.includes(id) ? S.pick.filter(x => x !== id) : [...S.pick, id]; },
+  plan(){
+    const d = S.deadlines.find(x => x.id === S.current), all = windows(d.due);
+    S.pick.forEach(id => { const w = all.find(x => x.id === id); if (w) S.blocks.push({id:'b' + S.nextId++, dl:d.id, kind:'study', day:w.day, from:w.from, to:w.to, done:false}); });
+    S.picking = false; S.pick = []; S.screen = 'week';
+    toast('Учеба добавлена в неделю: ' + hoursOf(d) + ' ч');
+  },
+  repick(){
+    const d = S.deadlines.find(x => x.id === S.current);
+    S.blocks = S.blocks.filter(b => b.dl !== d.id || b.done);
+    S.picking = true;
+    const rest = Math.max(2, d.hours - doneOf(d));
+    S.pick = suggest({...d, hours:rest});
+  },
+  submit(){ const d = S.deadlines.find(x => x.id === S.current); d.submitted = true; toast('Отлично! Работа отмечена сданной'); },
+  done(e, id){ const b = S.blocks.find(x => x.id === id); b.done = true; const d = S.deadlines.find(x => x.id === b.dl); toast(d ? 'Сделано ' + doneOf(d) + ' из ' + d.hours + ' ч' : 'Отмечено'); },
+  move(e, id){
+    const b = S.blocks.find(x => x.id === id), d = S.deadlines.find(x => x.id === b.dl);
+    const to = windows(d ? d.due : 6).filter(w => !(w.day === b.day && w.from <= b.from))[0] || null;
+    S.replan = {title:'Перенести учебу?', text:'Планер нашел ближайшее свободное окно.', items:[{block:b, to}], back:'today'};
+    S.modal = 'replan';
+  },
+  openSwap(){ S.swapDay = null; S.modal = 'swap'; },
+  saveSwap(){
+    const i = S.swapDay; S.swaps.push(i); S.modal = null;
+    const broken = S.blocks.filter(b => b.day === i && !b.done);
+    if (!broken.length){ S.screen = 'week'; toast('Подмена добавлена. План учебы не изменился'); return; }
+    const taken = [];
+    const items = broken.map(b => {
+      const d = S.deadlines.find(x => x.id === b.dl);
+      const to = windows(d ? d.due : 6).filter(w => !taken.includes(w.id))[0] || null;
+      if (to) taken.push(to.id);
+      return {block:b, to};
+    });
+    S.replan = {title:'Смена задевает учебу', text:'В ' + dayName(i) + ' вы работаете, поэтому учеба в этот день не состоится. Планер предлагает перенос.', items, back:'week'};
+    S.screen = 'week'; S.modal = 'replan';
+  },
+  replanOk(){
+    S.replan.items.forEach(x => { if (x.to){ x.block.day = x.to.day; x.block.from = x.to.from; x.block.to = x.to.to; } else { S.blocks = S.blocks.filter(b => b !== x.block); } });
+    S.modal = null; S.screen = S.replan.back; toast('План обновлен');
+  },
+  replanManual(){
+    const study = S.replan.items.filter(x => x.block.dl), other = S.replan.items.filter(x => !x.block.dl);
+    other.forEach(x => { if (x.to){ x.block.day = x.to.day; x.block.from = x.to.from; x.block.to = x.to.to; } else { S.blocks = S.blocks.filter(b => b !== x.block); } });
+    S.modal = null;
+    if (!study.length){ S.screen = S.replan.back; toast('План обновлен'); return; }
+    const d = S.deadlines.find(x => x.id === study[0].block.dl);
+    S.blocks = S.blocks.filter(b => !study.some(x => x.block === b));
+    S.current = d.id; S.cardBack = S.replan.back; S.picking = true; S.screen = 'card';
+    S.pick = suggest({...d, hours:Math.max(2, d.hours - hoursOf(d))});
+  },
+  openClass(e, id){ S.classId = id; S.modal = 'klass'; },
+  record(){
+    const c = S.classes.find(x => x.id === S.classId), w = nextFree(c.day + 1, 6);
+    S.modal = null;
+    if (!w){ toast('После занятия на этой неделе нет свободного выходного'); return; }
+    c.record = true;
+    S.blocks.push({id:'b' + S.nextId++, dl:null, kind:'rec', day:w.day, from:w.from, to:w.to, done:false});
+    toast('Запись вебинара: ' + dayName(w.day) + ', ' + w.from + '–' + w.to);
+  }
+};
+
+/* Переходы из справки: состояние заполняется так, будто предыдущие шаги уже пройдены. */
+function demo(level){
+  S = freshState();
+  if (level >= 1){ S.pattern = '2x2'; S.start = 0; S.saved = true; }
+  if (level >= 2){ S.deadlines.push({id:'d1', subject:'Базы данных', title:'Практическое задание 2', due:6, hours:4, submitted:false}); S.current = 'd1'; S.nextId = 2; }
+  if (level >= 3){ ['10:00', '10:00'].forEach((t, n) => S.blocks.push({id:'b' + S.nextId++, dl:'d1', kind:'study', day:2 + n, from:t, to:'12:00', done:false})); }
+}
+const JUMP = {
+  start(){ demo(0); },
+  setup(){ demo(0); S.screen = 'setup'; S.pattern = '2x2'; S.start = 0; },
+  week0(){ demo(1); S.screen = 'week'; },
+  form(){ demo(1); S.screen = 'form'; S.draft = {subject:'Базы данных', title:'Практическое задание 2', due:6, hours:4}; },
+  pick(){ demo(2); S.screen = 'card'; S.picking = true; S.pick = suggest(S.deadlines[0]); },
+  week1(){ demo(3); S.screen = 'week'; },
+  today(){ demo(3); S.screen = 'today'; },
+  swap(){ demo(3); S.swapDay = 3; ACT.saveSwap(); }
+};
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-act],[data-set],[data-jump]');
+  if (!t || t.disabled) return;
+  if (t.dataset.jump){ JUMP[t.dataset.jump](); }
+  else if (t.dataset.go){ go(t.dataset.go); }
+  else if (t.dataset.set){
+    const g = t.dataset.set, v = t.dataset.val;
+    if (g === 'pattern'){ if (v === 'own') toast('Свой график по дням появится в следующей версии. Пока выберите готовый'); else S.pattern = v; }
+    else if (g === 'shiftType') S.shiftType = v;
+    else if (g === 'start') S.start = +v;
+    else if (g === 'due') S.draft.due = +v;
+    else if (g === 'hours') S.draft.hours = +v;
+    else if (g === 'swapDay') S.swapDay = +v;
+  }
+  else if (t.dataset.act){ if (t.dataset.act === 'veil' && !e.target.classList.contains('veil')) return; ACT[t.dataset.act](e, t.dataset.id); }
+  render();
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.input;
+  if (k) S.draft[k] = e.target.value;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal){ S.modal = null; render(); } });
+
+S = freshState();
+render();
+</script>
+</body>
+</html>
